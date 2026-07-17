@@ -12,6 +12,8 @@
 </div>
 
 <div class="oh-table-wrap">
+    {{-- Desktop / tablet table --}}
+    <div class="oh-table-scroll oh-desktop-only">
     <table class="oh-table">
         <thead>
             <tr>
@@ -67,32 +69,67 @@
             @endforeach
         </tbody>
     </table>
+    </div>
+
+    {{-- Mobile compact list --}}
+    <div class="oh-mlist oh-mobile-only">
+        @foreach($products as $product)
+        <div class="oh-mcard">
+            @if($product->image)
+                <img src="{{ asset('storage/' . $product->image) }}" class="oh-product-img" width="40" height="40" style="object-fit:cover">
+            @else
+                <div class="oh-product-img oh-product-placeholder"><i class="bi bi-image"></i></div>
+            @endif
+            <div class="oh-mcard-main">
+                <div class="oh-mcard-title">{{ $product->name }}</div>
+                <span class="oh-slug oh-slug-sm">{{ $product->category->name }}</span>
+            </div>
+            <div class="oh-mcard-side">
+                <div class="oh-mcard-amount">${{ $product->price }}</div>
+                <div class="oh-mcard-meta"><span class="oh-stock-dot">●</span> {{ $product->stock }}</div>
+            </div>
+            <div class="oh-mcard-actions">
+                <a href="{{ route('admin.products.edit', $product) }}" class="oh-micon" aria-label="Edit">
+                    <i class="bi bi-pencil"></i>
+                </a>
+                <form action="{{ route('admin.products.destroy', $product) }}" method="POST">
+                    @csrf
+                    @method('DELETE')
+                    <button type="submit" class="oh-micon oh-micon-delete" aria-label="Delete"
+                            onclick="return confirm('ចង់លប់មែនទេ?')">
+                        <i class="bi bi-trash"></i>
+                    </button>
+                </form>
+            </div>
+        </div>
+        @endforeach
+    </div>
 
     {{-- Pagination Footer --}}
     <div class="oh-table-footer">
-        <span>Showing {{ $products->firstItem() }}–{{ $products->lastItem() }} of {{ $products->total() }} products</span>
+        <span class="oh-desktop-only">Showing {{ $products->firstItem() }}–{{ $products->lastItem() }} of {{ $products->total() }} products</span>
+        <span class="oh-mobile-only">{{ $products->total() }} products</span>
 
         @if($products->lastPage() > 1)
-        <div class="oh-pagination">
-            {{-- Prev --}}
+        {{-- Desktop: full page-number row --}}
+        <div class="oh-pagination oh-desktop-only">
             <a href="{{ $products->previousPageUrl() ?? '#' }}"
-               class="oh-page-btn oh-page-arrow {{ $products->onFirstPage() ? 'disabled' : '' }}">
-                ‹
-            </a>
-
-            {{-- Page numbers --}}
+               class="oh-page-btn oh-page-arrow {{ $products->onFirstPage() ? 'disabled' : '' }}">‹</a>
             @for($i = 1; $i <= $products->lastPage(); $i++)
                 <a href="{{ $products->url($i) }}"
-                   class="oh-page-btn {{ $products->currentPage() === $i ? 'active' : '' }}">
-                    {{ $i }}
-                </a>
+                   class="oh-page-btn {{ $products->currentPage() === $i ? 'active' : '' }}">{{ $i }}</a>
             @endfor
-
-            {{-- Next --}}
             <a href="{{ $products->nextPageUrl() ?? '#' }}"
-               class="oh-page-btn oh-page-arrow {{ !$products->hasMorePages() ? 'disabled' : '' }}">
-                ›
-            </a>
+               class="oh-page-btn oh-page-arrow {{ !$products->hasMorePages() ? 'disabled' : '' }}">›</a>
+        </div>
+
+        {{-- Mobile: compact prev / page X of Y / next --}}
+        <div class="oh-pagination-compact oh-mobile-only">
+            <a href="{{ $products->previousPageUrl() ?? '#' }}"
+               class="oh-page-btn oh-page-arrow {{ $products->onFirstPage() ? 'disabled' : '' }}">‹ Prev</a>
+            <span class="oh-page-current">Page {{ $products->currentPage() }} of {{ $products->lastPage() }}</span>
+            <a href="{{ $products->nextPageUrl() ?? '#' }}"
+               class="oh-page-btn oh-page-arrow {{ !$products->hasMorePages() ? 'disabled' : '' }}">Next ›</a>
         </div>
         @endif
     </div>
@@ -119,6 +156,7 @@
     overflow: hidden;
     margin-top: 16px;
 }
+.oh-table-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; }
 .oh-table { width: 100%; border-collapse: collapse; }
 .oh-table thead tr { border-bottom: 1px solid #e2e6de; }
 .oh-table thead th {
@@ -172,7 +210,6 @@
 }
 .oh-btn-delete:hover { background: #fadadd; color: #6a1010; }
 
-/* ── FOOTER + PAGINATION ── */
 .oh-table-footer {
     padding: 10px 16px;
     font-size: 11.5px; color: #7a8c80;
@@ -183,53 +220,72 @@
     gap: 12px;
     flex-wrap: wrap;
 }
-
-.oh-pagination {
-    display: flex;
-    align-items: center;
-    gap: 4px;
-}
-
+.oh-pagination { display: flex; align-items: center; gap: 4px; }
 .oh-page-btn {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    min-width: 30px;
-    height: 30px;
-    padding: 0 8px;
-    border-radius: 7px;
-    font-size: 12.5px;
-    font-weight: 500;
-    color: #4a5e4f;
-    background: transparent;
-    border: 1px solid transparent;
-    text-decoration: none;
-    transition: background .12s, border-color .12s, color .12s;
+    display: inline-flex; align-items: center; justify-content: center;
+    min-width: 30px; height: 30px; padding: 0 8px; border-radius: 7px;
+    font-size: 12.5px; font-weight: 500; color: #4a5e4f;
+    background: transparent; border: 1px solid transparent;
+    text-decoration: none; transition: background .12s, border-color .12s, color .12s;
     cursor: pointer;
 }
+.oh-page-btn:hover:not(.disabled):not(.active) { background: #f0f2ee; border-color: #d8ddd5; color: #1a2e1f; }
+.oh-page-btn.active { background: #1e3a2b; color: #fff; border-color: #1e3a2b; cursor: default; }
+.oh-page-btn.disabled { color: #c0ccc4; cursor: not-allowed; pointer-events: none; }
+.oh-page-arrow { font-size: 16px; color: #7a8c80; }
 
-.oh-page-btn:hover:not(.disabled):not(.active) {
-    background: #f0f2ee;
-    border-color: #d8ddd5;
-    color: #1a2e1f;
-}
+/* ── Layout toggle ── */
+.oh-mobile-only { display: none; }
 
-.oh-page-btn.active {
-    background: #1e3a2b;
-    color: #fff;
-    border-color: #1e3a2b;
-    cursor: default;
-}
+/* ── Mobile compact list ── */
+@media (max-width: 767px) {
+    .oh-page-title { font-size: 20px; }
+    .oh-page-sub   { font-size: 12px; }
+    .oh-btn-primary { padding: 8px 14px; font-size: 12.5px; }
 
-.oh-page-btn.disabled {
-    color: #c0ccc4;
-    cursor: not-allowed;
-    pointer-events: none;
-}
+    .oh-desktop-only { display: none; }
+    .oh-mobile-only  { display: block; }
 
-.oh-page-arrow {
-    font-size: 16px;
-    color: #7a8c80;
+    .oh-mlist { padding: 8px; display: flex; flex-direction: column; gap: 8px; }
+
+    .oh-mcard {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 10px 12px;
+        border: 1px solid #eceee9;
+        border-radius: 12px;
+        background: #fff;
+        flex-wrap: wrap;
+    }
+
+    .oh-mcard-main { min-width: 0; flex: 1; display: flex; flex-direction: column; gap: 3px; }
+    .oh-mcard-title {
+        font-size: 13.5px; font-weight: 600; color: #1a2e1f;
+        white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .oh-slug-sm { align-self: flex-start; font-size: 10.5px; padding: 2px 7px; }
+
+    .oh-mcard-side { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; flex-shrink: 0; }
+    .oh-mcard-amount { font-size: 13.5px; font-weight: 700; color: #1a2e1f; }
+    .oh-mcard-meta { font-size: 11px; color: #7a8c80; white-space: nowrap; }
+
+    .oh-mcard-actions { display: flex; gap: 4px; width: 100%; justify-content: flex-end; margin-top: 2px; }
+    .oh-micon {
+        display: inline-flex; align-items: center; justify-content: center;
+        width: 30px; height: 30px; border-radius: 8px;
+        background: #eef6f0; color: #1e5234;
+        border: 1px solid #c0ddc8; font-size: 13px;
+        text-decoration: none; cursor: pointer;
+    }
+    .oh-micon-delete { background: #fdf0f0; color: #8a2020; border-color: #f5c0c0; }
+
+    .oh-table-footer { flex-direction: column; align-items: stretch; text-align: center; }
+    .oh-pagination-compact {
+        display: flex; align-items: center; justify-content: space-between;
+        gap: 8px;
+    }
+    .oh-page-current { font-size: 12px; color: #4a5e4f; font-weight: 600; }
 }
 </style>
 @endsection
